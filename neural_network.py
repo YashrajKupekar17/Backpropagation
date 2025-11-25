@@ -234,44 +234,46 @@ class Network(object):
                 print(f"Epoch {ep+1}/{epochs} - Accuracy: {acc*100:.2f}%")
 
         
-from sklearn.datasets import load_iris
+from tensorflow.keras.datasets import mnist
 import numpy as np
 
-# 1. Load dataset
-data = load_iris()
-X = data.data        # shape (150,4)
-y = data.target      # shape (150,)
+# Load MNIST
+(X_train, y_train), (X_test, y_test) = mnist.load_data()
 
-# 2. Convert inputs to column vectors
-X = [x.reshape(4,1) for x in X]
+# Normalize
+X_train = X_train / 255.0
+X_test  = X_test / 255.0
 
-# 3. Convert to one-hot for 3 classes
-y_onehot = [np.eye(3)[label].reshape(3,1) for label in y]
+# Flatten to 784x1
+X_train = [x.reshape(784,1) for x in X_train]
+X_test  = [x.reshape(784,1) for x in X_test]
 
-# 4. Train-test split
-train_data = list(zip(X[:120], y_onehot[:120]))
-test_data  = list(zip(X[120:], y_onehot[120:]))
+# One-hot labels
+y_train_oh = [np.eye(10)[y].reshape(10,1) for y in y_train]
+y_test_oh  = [np.eye(10)[y].reshape(10,1) for y in y_test]
 
-# 5. Create network
+training_data = list(zip(X_train, y_train_oh))
+test_data     = list(zip(X_test,  y_test_oh))
+
+# Build network
 net = Network(
-    sizes=[4, 6, 3],
+    sizes=[784, 64, 10],
     output_activation="softmax",
     loss="crossentropy"
 )
 
-# 6. Train network
+# Train
 net.train(
-    training_data=train_data,
-    epochs=1000,
+    training_data=training_data,
+    epochs=10,
     lr=0.1,
     mode="mini-batch",
-    batch_size=16,
+    batch_size=32,
     test_data=test_data
 )
 
-# 7. Show sample predictions
+# Test predictions
 print("\nSample Predictions:")
-for x, y_true in test_data[:10]:
-    y_pred, _, _ = net.forward_pass(x)
-    print("Pred:", np.argmax(y_pred), "True:", np.argmax(y_true))
-
+for i in range(5):
+    pred, _, _ = net.forward_pass(X_test[i])
+    print("Pred:", np.argmax(pred), "True:", y_test[i])
