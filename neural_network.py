@@ -150,8 +150,90 @@ class Network(object):
             if test_data is not None:
                 accuracy = self.evaluate(test_data)
                 print(f"Epoch {ep+1}/{epochs} - Accuracy: {accuracy*100:.2f}%")
+    def train(self, training_data, epochs, lr, mode="sgd", batch_size=None, test_data=None):
+        """
+        mode can be: "sgd", "batch", "mini-batch"
+        lr = learning rate
+        batch_size is only used when mode == "mini-batch"
+        """
 
+        n = len(training_data)
+
+        for ep in range(epochs):
             
+            # Shuffle training data every epoch
+            np.random.shuffle(training_data)
+
+            # -------------------------------
+            # 1. STOCHASTIC GRADIENT DESCENT
+            # -----------------------------------
+            if mode == "sgd":
+                for x, y in training_data:
+                    y_pred, pre, act = self.forward_pass(x)
+                    grad_w, grad_b = self.back_propagation(y_pred, y, pre, act)
+
+                    # Update parameters
+                    for i in range(len(self.weights)):
+                        self.weights[i] -= lr * grad_w[i]
+                        self.biases[i] -= lr * grad_b[i]
+
+            # -------------------------------
+            # 2. BATCH GRADIENT DESCENT
+            # -----------------------------------
+            elif mode == "batch":
+                # Accumulate all gradients
+                total_grad_w = [np.zeros(w.shape) for w in self.weights]
+                total_grad_b = [np.zeros(b.shape) for b in self.biases]
+
+                for x, y in training_data:
+                    y_pred, pre, act = self.forward_pass(x)
+                    grad_w, grad_b = self.back_propagation(y_pred, y, pre, act)
+
+                    for i in range(len(self.weights)):
+                        total_grad_w[i] += grad_w[i]
+                        total_grad_b[i] += grad_b[i]
+
+                # Update once per epoch
+                for i in range(len(self.weights)):
+                    self.weights[i] -= lr * total_grad_w[i] / n
+                    self.biases[i] -= lr * total_grad_b[i] / n
+
+            # ---------------------------------
+            # 3. MINI-BATCH GRADIENT DESCENT
+            # -------------------------------------
+            elif mode == "mini-batch":
+                if batch_size is None:
+                    raise ValueError("batch_size must be provided for mini-batch mode")
+
+                # slice training data into chunks
+                for k in range(0, n, batch_size):
+                    mini_batch = training_data[k: k + batch_size]
+
+                    total_grad_w = [np.zeros(w.shape) for w in self.weights]
+                    total_grad_b = [np.zeros(b.shape) for b in self.biases]
+
+                    for x, y in mini_batch:
+                        y_pred, pre, act = self.forward_pass(x)
+                        grad_w, grad_b = self.back_propagation(y_pred, y, pre, act)
+
+                        for i in range(len(self.weights)):
+                            total_grad_w[i] += grad_w[i]
+                            total_grad_b[i] += grad_b[i]
+
+                    # Update after mini-batch
+                    for i in range(len(self.weights)):
+                        self.weights[i] -= lr * total_grad_w[i] / len(mini_batch)
+                        self.biases[i] -= lr * total_grad_b[i] / len(mini_batch)
+
+            else:
+                raise ValueError("Invalid mode. Choose: 'sgd', 'batch', or 'mini-batch'.")
+
+            # Evaluate after epoch
+            if test_data is not None:
+                acc = self.evaluate(test_data)
+                print(f"Epoch {ep+1}/{epochs} - Accuracy: {acc*100:.2f}%")
+
+                
 
 
 
