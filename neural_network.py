@@ -233,52 +233,45 @@ class Network(object):
                 acc = self.evaluate(test_data)
                 print(f"Epoch {ep+1}/{epochs} - Accuracy: {acc*100:.2f}%")
 
-                
+        
+from sklearn.datasets import load_iris
+import numpy as np
 
-training_data = [
-    (np.array([[0],[0]]), np.array([[0]])),
-    (np.array([[0],[1]]), np.array([[1]])),
-    (np.array([[1],[0]]), np.array([[1]])),
-    (np.array([[1],[1]]), np.array([[0]])),
-]
-test_data = training_data
+# 1. Load dataset
+data = load_iris()
+X = data.data        # shape (150,4)
+y = data.target      # shape (150,)
+
+# 2. Convert inputs to column vectors
+X = [x.reshape(4,1) for x in X]
+
+# 3. Convert to one-hot for 3 classes
+y_onehot = [np.eye(3)[label].reshape(3,1) for label in y]
+
+# 4. Train-test split
+train_data = list(zip(X[:120], y_onehot[:120]))
+test_data  = list(zip(X[120:], y_onehot[120:]))
+
+# 5. Create network
 net = Network(
-    sizes=[2, 2, 1],
-    output_activation="sigmoid",
-    loss="binary_crossentropy"
+    sizes=[4, 6, 3],
+    output_activation="softmax",
+    loss="crossentropy"
 )
+
+# 6. Train network
 net.train(
-    training_data=training_data,
-    epochs=10000,
-    lr=0.5,
-    mode="sgd",
+    training_data=train_data,
+    epochs=1000,
+    lr=0.1,
+    mode="mini-batch",
+    batch_size=16,
     test_data=test_data
 )
 
-
-
-
-print("\nXOR Predictions:")
-for x, y in training_data:
-    pred, _, _ = net.forward_pass(x)
-    print(f"Input: {x.T}  Predicted: {pred.flatten()}  Rounded: {(pred>=0.5).astype(int)}  True: {y.flatten()}")
-
-
-# sizes = [3, 4, 4, 3]
-# net = network([3, 4, 4, 3])
-
-# x = np.array([[0.5],
-#               [0.2],
-#               [0.9]])
-# output, zs, activations = net.forward_pass(x)
-# print("Final Output (Network Prediction):")
-# print(output)
-
-# print("\nPre-activation values (z) layer-wise:")
-# for i, z in enumerate(zs, 1):
-#     print(f"Layer {i} z shape: {z.shape}")
-
-# print("\nActivation values (a) layer-wise:")
-# for i, a in enumerate(activations, 1):
-#     print(f"Layer {i} a shape: {a.shape}")
+# 7. Show sample predictions
+print("\nSample Predictions:")
+for x, y_true in test_data[:10]:
+    y_pred, _, _ = net.forward_pass(x)
+    print("Pred:", np.argmax(y_pred), "True:", np.argmax(y_true))
 
