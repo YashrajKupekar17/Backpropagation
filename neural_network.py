@@ -235,9 +235,33 @@ class Network(object):
 
                 
 
+training_data = [
+    (np.array([[0],[0]]), np.array([[0]])),
+    (np.array([[0],[1]]), np.array([[1]])),
+    (np.array([[1],[0]]), np.array([[1]])),
+    (np.array([[1],[1]]), np.array([[0]])),
+]
+test_data = training_data
+net = Network(
+    sizes=[2, 2, 1],
+    output_activation="sigmoid",
+    loss="binary_crossentropy"
+)
+net.train(
+    training_data=training_data,
+    epochs=10000,
+    lr=0.5,
+    mode="sgd",
+    test_data=test_data
+)
 
 
 
+
+print("\nXOR Predictions:")
+for x, y in training_data:
+    pred, _, _ = net.forward_pass(x)
+    print(f"Input: {x.T}  Predicted: {pred.flatten()}  Rounded: {(pred>=0.5).astype(int)}  True: {y.flatten()}")
 
 
 # sizes = [3, 4, 4, 3]
